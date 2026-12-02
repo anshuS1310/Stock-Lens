@@ -1,0 +1,29 @@
+FROM python:3.12-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    UV_LINK_MODE=copy \
+    STOCKLENS_ROOT=/app
+
+WORKDIR /app
+
+# LightGBM requires libgomp at runtime. The rest of the Python dependencies
+# are installed from the locked uv dependency graph below.
+RUN apt-get update \
+    && apt-get install --no-install-recommends -y libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir uv
+
+COPY pyproject.toml uv.lock .python-version README.md ./
+COPY src ./src
+COPY data ./data
+
+RUN uv sync --frozen --no-dev
+
+# The API serves the latest validated run. Build it into the image because
+# Render instances do not have the local outputs/ directory from development.
+RUN uv run stocklens run --root /app
+
+EXPOSE 10000
+
+CMD ["sh", "-c", "uv run stocklens serve --root /app --host 0.0.0.0 --port ${PORT:-10000}"]

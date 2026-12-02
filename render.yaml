@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: stocklens-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.api
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: STOCKLENS_ALLOWED_ORIGINS
+        sync: false
